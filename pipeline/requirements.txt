@@ -1,0 +1,8 @@
+pandas
+numpy
+joblib
+pymongo
+pyyaml
+web3
+cryptography
+websockets

@@ -1,0 +1,50 @@
+
+Enhanced IoT Data Processing & Trend Analysis Report
+==================================================
+Generated: 2025-08-15 19:16:29
+
+ORIGINAL DATA (intermediate.csv):
+- Total records: 5,000
+
+RANDOM FOREST ANALYSIS:
+- Detected anomalies: 1,112 (22.2%)
+- Detected normal: 3,888 (77.8%)
+
+BLOCKCHAIN STORAGE (blockchain.csv):
+- Total stored records: 282
+- Anomaly records stored: 89
+- Normal trend points stored: 193
+
+STORAGE BREAKDOWN:
+- First anomalies stored: 89
+- Trend points stored: 193
+- Consecutive anomalies skipped: 1,023
+
+DATA REDUCTION EFFICIENCY:
+- Original to Blockchain reduction: 94.4%
+- Storage efficiency: 5.6% of original data stored
+
+ENHANCED PIPELINE FEATURES:
+✅ Dynamic trend detection using LSTM on normal data segments
+✅ Automatic window reset after anomaly sequences
+✅ Real-time trend point identification
+✅ Optimal blockchain storage with trend preservation
+✅ Significant data reduction while maintaining critical information
+
+TREND ANALYSIS BENEFITS:
+- Captures key data patterns without storing redundant information
+- Maintains temporal relationships in stored data
+- Reduces blockchain overhead by 94.4%
+- Preserves both anomalies and normal data trends
+
+PIPELINE EFFECTIVENESS:
+The enhanced processing pipeline successfully:
+1. Identified 1,112 anomalous data points using Random Forest
+2. Stored only the first anomaly in sequences (avoiding redundancy)
+3. Applied dynamic LSTM trend analysis on normal data segments
+4. Extracted 193 critical trend points from normal data
+5. Achieved 94.4% data reduction while preserving both anomalies and trends
+6. Optimized blockchain storage with 282 essential records
+
+This demonstrates effective real-time anomaly detection and trend analysis 
+for optimized IoT blockchain storage.
