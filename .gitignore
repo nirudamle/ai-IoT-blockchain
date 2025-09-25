@@ -17,3 +17,12 @@ yarn-error.log*
 # datasets
 *.csv
 
+# exclude sensitive/implementation details
+pipeline/security_utils/
+pipeline/storage/
+pipeline/telemetry/
+
+# certificates and keys
+*.pem
+*.key
+

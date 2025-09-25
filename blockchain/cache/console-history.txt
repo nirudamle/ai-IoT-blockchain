@@ -1,0 +1,6 @@
+const storage = await Storage.attach("0x5FbDB2315678afecb367f032d93F642f64180aa3");
+const Storage = await ethers.getContractFactory("BatchCommit"); 
+(await storage.getNumber()).toString()
+// fetch the number
+const storage = await Storage.attach("YOUR_DEPLOYED_CONTRACT_ADDRESS");
+const Storage = await ethers.getContractFactory("Storage");

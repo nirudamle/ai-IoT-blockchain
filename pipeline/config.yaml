@@ -7,11 +7,18 @@ blockchain:
 
 offchain_db:
   uri: "mongodb://localhost:27017"
-  database: "iot_blk"
-  collection: "events"  # pick one collection for offchain store
+  database: "iot_data"
+  collection: "mongo store"  # pick one collection for offchain store
+
+receiver_ports: [5000, 5001, 5002, 5003, 5004]
+# ==== Processing Parameters ====
+trend_window_size: 60
+anomaly_cooldown_epochs: 120
 
 security:
   private_key_path: "pipeline/security/keys/pipeline_private_key.pem"
-
+  server_cert_path: "server_cert.pem"
+  server_key_path: "server_key.pem"
+  encryption_key: "Va/S7uUTwAIsZvFnmRMrrT923K39E6PKK+fQdzfqHQc="
 logging:
   audit_log_path: "pipeline/logs/audit.log"

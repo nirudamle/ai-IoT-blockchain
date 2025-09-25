@@ -4,29 +4,72 @@ import random
 from datetime import datetime, timedelta
 import joblib
 import os
+import socket
+import ssl
+import threading
+import time
+import csv
+import json
+import queue
+import argparse
+from cryptography import x509
+from cryptography.x509.oid import NameOID
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.backends import default_backend
+import uuid
 
 class EnhancedIoTSimulator:
-    def __init__(self, num_records=5000):
-        self.num_records = num_records
+    def __init__(self, num_sensors=1, ports=None, buffer_size=1000, cert_dir="certs"):
+        self.num_sensors = num_sensors
+        self.ports = ports or [5000, 5001, 5002, 5003, 5004]
+        self.buffer_size = buffer_size
+        self.cert_dir = cert_dir
+        self.data_queues = {}
+        self.sensor_certs = {}
+        self.sensor_keys = {}
+        self.running = False
+        
+        # Create certificate directory if it doesn't exist
+        os.makedirs(cert_dir, exist_ok=True)
+        
+        # Initialize data queues for each sensor
+        for i in range(num_sensors):
+            self.data_queues[i] = queue.Queue(maxsize=buffer_size)
+            
+        # Load dataset stats for realistic simulation
         self.load_dataset_stats()
-        self.current_time = datetime(2004, 3, 1, 0, 0, 0)  # Start time
-        self.moteid = 1
+        
+        # Enhanced trend control variables (per sensor)
+        self.trend_durations = {}
+        self.trend_directions = {}
+        self.trend_targets = {}
+        self.trend_intensities = {}
+        self.current_values = {}
+        self.current_times = {}
+        self.moteids = {}
+        
+        # Anomaly control variables (per sensor)
+        self.anomaly_durations = {}
+        self.anomaly_active = {}
+        self.anomaly_types = {}
+        
+        # Initialize each sensor's state
+        for sensor_id in range(num_sensors):
+            self.initialize_sensor_state(sensor_id)
+    
+    def initialize_sensor_state(self, sensor_id):
+        """Initialize simulation state for a sensor"""
+        self.current_times[sensor_id] = datetime(2004, 3, 1, 0, 0, 0)  # Start time
+        self.moteids[sensor_id] = sensor_id + 1
         
         # Enhanced trend control variables
-        self.trend_duration = 0
-        self.trend_direction = 'stable'
-        self.trend_target = {}
-        self.trend_intensity = 1.0  # How strong the trend is
-        self.trend_randomness = 0.1  # Random variation in trend
-        
-        # Anomaly control variables
-        self.anomaly_duration = 0
-        self.anomaly_active = False
-        self.anomaly_probability = 0.0001  # 0.01% chance as requested
-        self.anomaly_type = 'none'  # 'temperature', 'voltage', 'combined'
+        self.trend_durations[sensor_id] = 0
+        self.trend_directions[sensor_id] = 'stable'
+        self.trend_intensities[sensor_id] = 1.0
         
         # Current sensor values (starting from realistic ranges)
-        self.current_values = {
+        self.current_values[sensor_id] = {
             'temperature': random.uniform(18.0, 28.0),  # Normal range start
             'humidity': random.uniform(30.0, 50.0),
             'light': random.uniform(50.0, 300.0),
@@ -34,9 +77,15 @@ class EnhancedIoTSimulator:
         }
         
         # Trend parameters - enhanced
-        self.trend_change_rate = random.uniform(0.01, 0.05)  # Variable change rate
-        self.max_trend_duration = 500  # Longer trends
-        self.min_trend_duration = 100
+        self.trend_targets[sensor_id] = self.current_values[sensor_id].copy()
+        
+        # Anomaly control variables
+        self.anomaly_durations[sensor_id] = 0
+        self.anomaly_active[sensor_id] = False
+        self.anomaly_types[sensor_id] = 'none'
+        
+        # Anomaly probability (0.01% chance as requested)
+        self.anomaly_probability = 0.0001
         
         # Anomaly thresholds based on your data analysis
         self.anomaly_thresholds = {
@@ -46,6 +95,11 @@ class EnhancedIoTSimulator:
             'light': {'normal_min': 0.0, 'normal_max': 1500.0}
         }
         
+        # Trend parameters
+        self.trend_change_rate = random.uniform(0.01, 0.05)  # Variable change rate
+        self.max_trend_duration = 500  # Longer trends
+        self.min_trend_duration = 100
+    
     def load_dataset_stats(self):
         """Load dataset statistics for realistic simulation"""
         try:
@@ -71,87 +125,140 @@ class EnhancedIoTSimulator:
                 'voltage': {'mean': 2.56, 'std': 0.11, 'min': 0.009, 'max': 3.16}
             }
     
-    def decide_trend_change(self):
+    def generate_certificate(self, sensor_id):
+        """Generate a self-signed certificate for a sensor"""
+        # Generate private key
+        private_key = rsa.generate_private_key(
+            public_exponent=65537,
+            key_size=2048,
+            backend=default_backend()
+        )
+        
+        # Create a self-signed certificate
+        subject = issuer = x509.Name([
+            x509.NameAttribute(NameOID.COUNTRY_NAME, "US"),
+            x509.NameAttribute(NameOID.STATE_OR_PROVINCE_NAME, "State"),
+            x509.NameAttribute(NameOID.LOCALITY_NAME, "City"),
+            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "IoT Company"),
+            x509.NameAttribute(NameOID.COMMON_NAME, f"sensor-{sensor_id}"),
+        ])
+        
+        cert = x509.CertificateBuilder().subject_name(
+            subject
+        ).issuer_name(
+            issuer
+        ).public_key(
+            private_key.public_key()
+        ).serial_number(
+            x509.random_serial_number()
+        ).not_valid_before(
+            datetime.utcnow()
+        ).not_valid_after(
+            datetime.utcnow().replace(year=datetime.utcnow().year + 1)
+        ).add_extension(
+            x509.SubjectAlternativeName([
+                x509.DNSName(f"sensor-{sensor_id}.local"),
+            ]),
+            critical=False,
+        ).sign(private_key, hashes.SHA256(), default_backend())
+        
+        # Save certificate and key
+        cert_path = os.path.join(self.cert_dir, f"sensor_{sensor_id}_cert.pem")
+        key_path = os.path.join(self.cert_dir, f"sensor_{sensor_id}_key.pem")
+        
+        with open(cert_path, "wb") as f:
+            f.write(cert.public_bytes(serialization.Encoding.PEM))
+        
+        with open(key_path, "wb") as f:
+            f.write(private_key.private_bytes(
+                encoding=serialization.Encoding.PEM,
+                format=serialization.PrivateFormat.TraditionalOpenSSL,
+                encryption_algorithm=serialization.NoEncryption()
+            ))
+        
+        return cert_path, key_path
+    
+    def decide_trend_change(self, sensor_id):
         """Enhanced trend decision with directional persistence and random duration"""
-        if self.trend_duration <= 0:
+        if self.trend_durations[sensor_id] <= 0:
             # Start new trend with random duration
-            self.trend_duration = random.randint(self.min_trend_duration, self.max_trend_duration)
+            self.trend_durations[sensor_id] = random.randint(self.min_trend_duration, self.max_trend_duration)
             
             # Enhanced trend options with more variety
             trend_options = ['increase', 'decrease', 'stable', 'oscillate', 'drift_up', 'drift_down']
-            self.trend_direction = random.choice(trend_options)
+            self.trend_directions[sensor_id] = random.choice(trend_options)
             
             # Set trend intensity (how strong the change will be)
-            self.trend_intensity = random.uniform(0.5, 2.0)
+            self.trend_intensities[sensor_id] = random.uniform(0.5, 2.0)
             
             # Set trend targets with more sophisticated logic
             for param in ['temperature', 'humidity', 'light', 'voltage']:
-                current = self.current_values[param]
+                current = self.current_values[sensor_id][param]
                 
-                if self.trend_direction == 'increase':
-                    change = random.uniform(2.0, 8.0) * self.trend_intensity
-                    self.trend_target[param] = current + change
-                elif self.trend_direction == 'decrease':
-                    change = random.uniform(2.0, 8.0) * self.trend_intensity
-                    self.trend_target[param] = current - change
-                elif self.trend_direction == 'drift_up':
-                    change = random.uniform(0.5, 2.0) * self.trend_intensity
-                    self.trend_target[param] = current + change
-                elif self.trend_direction == 'drift_down':
-                    change = random.uniform(0.5, 2.0) * self.trend_intensity
-                    self.trend_target[param] = current - change
-                elif self.trend_direction == 'oscillate':
+                if self.trend_directions[sensor_id] == 'increase':
+                    change = random.uniform(2.0, 8.0) * self.trend_intensities[sensor_id]
+                    self.trend_targets[sensor_id][param] = current + change
+                elif self.trend_directions[sensor_id] == 'decrease':
+                    change = random.uniform(2.0, 8.0) * self.trend_intensities[sensor_id]
+                    self.trend_targets[sensor_id][param] = current - change
+                elif self.trend_directions[sensor_id] == 'drift_up':
+                    change = random.uniform(0.5, 2.0) * self.trend_intensities[sensor_id]
+                    self.trend_targets[sensor_id][param] = current + change
+                elif self.trend_directions[sensor_id] == 'drift_down':
+                    change = random.uniform(0.5, 2.0) * self.trend_intensities[sensor_id]
+                    self.trend_targets[sensor_id][param] = current - change
+                elif self.trend_directions[sensor_id] == 'oscillate':
                     # Will oscillate around current value
-                    self.trend_target[param] = current
+                    self.trend_targets[sensor_id][param] = current
                 else:  # stable
-                    self.trend_target[param] = current
+                    self.trend_targets[sensor_id][param] = current
                 
                 # Keep within reasonable bounds (not anomaly bounds)
                 stats = self.stats[param]
                 if param == 'temperature':
                     # Keep in normal range unless it's an anomaly
-                    self.trend_target[param] = max(min(self.trend_target[param], 40.0), 0.0)
+                    self.trend_targets[sensor_id][param] = max(min(self.trend_targets[sensor_id][param], 40.0), 0.0)
                 elif param == 'voltage':
                     # Keep in normal voltage range
-                    self.trend_target[param] = max(min(self.trend_target[param], 2.8), 2.3)
+                    self.trend_targets[sensor_id][param] = max(min(self.trend_targets[sensor_id][param], 2.8), 2.3)
                 else:
-                    self.trend_target[param] = max(min(self.trend_target[param], 
+                    self.trend_targets[sensor_id][param] = max(min(self.trend_targets[sensor_id][param], 
                                                     stats['mean'] + 3 * stats['std']), 
                                                  stats['mean'] - 3 * stats['std'])
         
-        self.trend_duration -= 1
+        self.trend_durations[sensor_id] -= 1
     
-    def decide_anomaly_state(self):
+    def decide_anomaly_state(self, sensor_id):
         """Enhanced anomaly decision with specific types"""
-        if not self.anomaly_active:
+        if not self.anomaly_active[sensor_id]:
             # Check if anomaly should start (very low probability as requested)
             if random.random() < self.anomaly_probability:
-                self.anomaly_active = True
-                self.anomaly_duration = random.randint(5, 30)  # Shorter anomaly periods
+                self.anomaly_active[sensor_id] = True
+                self.anomaly_durations[sensor_id] = random.randint(5, 30)  # Shorter anomaly periods
                 
                 # Decide type of anomaly based on your data analysis
                 anomaly_types = ['temperature_high', 'temperature_low', 'voltage_drop', 
                                'combined_temp_voltage', 'sensor_failure']
-                self.anomaly_type = random.choice(anomaly_types)
+                self.anomaly_types[sensor_id] = random.choice(anomaly_types)
                 
-                print(f"🚨 Anomaly started - Type: {self.anomaly_type}, Duration: {self.anomaly_duration}")
+                print(f"🚨 Anomaly started on sensor {sensor_id} - Type: {self.anomaly_types[sensor_id]}, Duration: {self.anomaly_durations[sensor_id]}")
         else:
             # Continue anomaly
-            self.anomaly_duration -= 1
-            if self.anomaly_duration <= 0:
-                self.anomaly_active = False
-                self.anomaly_type = 'none'
-                print("✅ Anomaly ended")
+            self.anomaly_durations[sensor_id] -= 1
+            if self.anomaly_durations[sensor_id] <= 0:
+                self.anomaly_active[sensor_id] = False
+                self.anomaly_types[sensor_id] = 'none'
+                print(f"✅ Anomaly ended on sensor {sensor_id}")
     
-    def generate_normal_value(self, param):
+    def generate_normal_value(self, sensor_id, param):
         """Enhanced normal value generation with better trends"""
-        current = self.current_values[param]
-        target = self.trend_target.get(param, current)
+        current = self.current_values[sensor_id][param]
+        target = self.trend_targets[sensor_id].get(param, current)
         
         # Calculate trend movement
-        if self.trend_direction == 'oscillate':
+        if self.trend_directions[sensor_id] == 'oscillate':
             # Oscillating pattern
-            oscillation = np.sin(self.trend_duration * 0.1) * random.uniform(0.5, 2.0)
+            oscillation = np.sin(self.trend_durations[sensor_id] * 0.1) * random.uniform(0.5, 2.0)
             change = oscillation
         elif abs(current - target) > 0.1:
             # Move towards target with variable speed
@@ -186,32 +293,32 @@ class EnhancedIoTSimulator:
         
         return new_value
     
-    def generate_anomaly_value(self, param):
+    def generate_anomaly_value(self, sensor_id, param):
         """Generate realistic anomalous values based on your data patterns"""
-        current = self.current_values[param]
+        current = self.current_values[sensor_id][param]
         
-        if self.anomaly_type == 'temperature_high':
+        if self.anomaly_types[sensor_id] == 'temperature_high':
             if param == 'temperature':
                 # High temperature anomaly (like 122.153 in your data)
                 return random.uniform(80.0, 130.0)
             
-        elif self.anomaly_type == 'temperature_low':
+        elif self.anomaly_types[sensor_id] == 'temperature_low':
             if param == 'temperature':
                 # Low temperature anomaly
                 return random.uniform(-38.0, -10.0)
                 
-        elif self.anomaly_type == 'voltage_drop':
+        elif self.anomaly_types[sensor_id] == 'voltage_drop':
             if param == 'voltage':
                 # Voltage drop anomaly (common in IoT sensors)
                 return random.uniform(0.5, 2.0)
                 
-        elif self.anomaly_type == 'combined_temp_voltage':
+        elif self.anomaly_types[sensor_id] == 'combined_temp_voltage':
             if param == 'temperature':
                 return random.uniform(100.0, 125.0)  # High temp
             elif param == 'voltage':
                 return random.uniform(1.8, 2.1)  # Low voltage
                 
-        elif self.anomaly_type == 'sensor_failure':
+        elif self.anomaly_types[sensor_id] == 'sensor_failure':
             if param == 'light':
                 return 0  # Light sensor failure
             elif param == 'humidity':
@@ -222,115 +329,158 @@ class EnhancedIoTSimulator:
                     return random.uniform(100.0, 130.0)  # Very high humidity
         
         # If not the parameter being affected by anomaly, return normal value
-        return self.generate_normal_value(param)
+        return self.generate_normal_value(sensor_id, param)
     
-    def is_anomalous(self, record):
-        """Determine if a record should be labeled as anomaly based on thresholds"""
-        temp = record['temperature']
-        voltage = record['voltage']
-        humidity = record['humidity']
-        
-        # Temperature outside normal range
-        if temp < -5.0 or temp > 45.0:
-            return True
-            
-        # Voltage anomalies (very low voltage)
-        if voltage < 2.0:
-            return True
-            
-        # Extreme humidity values
-        if humidity < -10.0 or humidity > 100.0:
-            return True
-            
-        # Combined conditions that indicate sensor malfunction
-        if temp > 80.0 and voltage < 2.2:
-            return True
-            
-        return False
+    def generate_sensor_data(self, sensor_id):
+        """Generate simulated IoT data for a sensor"""
+        while self.running:
+            try:
+                # Decide trend and anomaly state
+                self.decide_trend_change(sensor_id)
+                self.decide_anomaly_state(sensor_id)
+                
+                # Generate values based on current state
+                for param in ['temperature', 'humidity', 'light', 'voltage']:
+                    if self.anomaly_active[sensor_id]:
+                        self.current_values[sensor_id][param] = self.generate_anomaly_value(sensor_id, param)
+                    else:
+                        self.current_values[sensor_id][param] = self.generate_normal_value(sensor_id, param)
+                
+                # Create record
+                data = {
+                    "sensor_id": sensor_id,
+                    "moteid": self.moteids[sensor_id],
+                    "timestamp": self.current_times[sensor_id].isoformat(),
+                    "epoch": int(self.current_times[sensor_id].timestamp()),
+                    "temperature": round(self.current_values[sensor_id]['temperature'], 6),
+                    "humidity": round(self.current_values[sensor_id]['humidity'], 5),
+                    "light": round(self.current_values[sensor_id]['light'], 2),
+                    "voltage": round(self.current_values[sensor_id]['voltage'], 5),
+                    "certificate_id": f"sensor-{sensor_id}",
+                    "signature": str(uuid.uuid4()),  # Simulated signature
+                    "status": ""  # Will be filled by processing pipeline
+                }
+                
+                # Add to queue if not full
+                if not self.data_queues[sensor_id].full():
+                    self.data_queues[sensor_id].put(data)
+                else:
+                    print(f"Queue full for sensor {sensor_id}, dropping data")
+                
+                # Increment time with variable intervals
+                time_increment = random.randint(30, 180)  # 30 seconds to 3 minutes
+                self.current_times[sensor_id] += timedelta(seconds=time_increment)
+                
+                # Sleep for a random interval (0.5 to 2 seconds)
+                time.sleep(random.uniform(0.5, 2))
+            except Exception as e:
+                print(f"Error generating data for sensor {sensor_id}: {e}")
+                time.sleep(1)
     
-    def generate_single_record(self):
-        """Generate a single IoT sensor record with enhanced realism"""
-        # Decide trend and anomaly state
-        self.decide_trend_change()
-        self.decide_anomaly_state()
-        
-        # Generate values based on current state
-        for param in ['temperature', 'humidity', 'light', 'voltage']:
-            if self.anomaly_active:
-                self.current_values[param] = self.generate_anomaly_value(param)
-            else:
-                self.current_values[param] = self.generate_normal_value(param)
-        
-        # Create record
-        record = {
-            'date': self.current_time.strftime('%Y-%m-%d'),
-            'time': self.current_time.strftime('%H:%M:%S.%f'),
-            'epoch': int(self.current_time.timestamp()),
-            'moteid': self.moteid,
-            'temperature': round(self.current_values['temperature'], 6),
-            'humidity': round(self.current_values['humidity'], 5),
-            'light': round(self.current_values['light'], 2),
-            'voltage': round(self.current_values['voltage'], 5),
-            'status': ''  # Will be filled based on anomaly detection
-        }
-        
-        # Keep status empty as requested - to be filled later
-        record['status'] = ''
-        
-        # Increment time with variable intervals
-        time_increment = random.randint(30, 180)  # 30 seconds to 3 minutes
-        self.current_time += timedelta(seconds=time_increment)
-        
-        return record
+    def send_data(self, sensor_id, port):
+
+        """Send data from a sensor to the specified port"""
+        # Get or generate certificate for this sensor
+        if sensor_id not in self.sensor_certs:
+            cert_path, key_path = self.generate_certificate(sensor_id)
+            self.sensor_certs[sensor_id] = cert_path
+            self.sensor_keys[sensor_id] = key_path
     
-    def generate_dataset(self):
-        """Generate complete IoT dataset with enhanced features"""
-        print(f"🔄 Generating {self.num_records} IoT sensor records...")
-        print(f"📊 Anomaly probability: {self.anomaly_probability*100:.4f}%")
-        
-        records = []
-        anomaly_generated = 0  # Track anomalies generated (not labeled)
-        
-        for i in range(self.num_records):
-            record = self.generate_single_record()
-            records.append(record)
+        # Create SSL context - FIXED INDENTATION (move this outside the while loop)
+        context = ssl.create_default_context(ssl.Purpose.SERVER_AUTH)
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE  # Disable certificate verification
+    
+        while self.running:
+              # This should be AFTER context creation
+            try:
+                # Connect to the processing server
+                with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                    sock.settimeout(10) 
+                    with context.wrap_socket(sock, server_hostname="localhost") as ssock:
+                        ssock.connect(('localhost', port))
+                        print(f"Sensor {sensor_id} connected to port {port}")
+                        print("🔐 TLS established. Cipher:", ssock.cipher())
+                        print("   Peer cert:", ssock.getpeercert())
+
+                    
+                        while self.running:
+                            try:
+
+                                # Get data from queue (blocking with timeout)
+                                data = self.data_queues[sensor_id].get(timeout=1)
+                            
+                                # Convert to JSON and send
+                                json_data = json.dumps(data)
+                                ssock.sendall((json_data + '\n').encode('utf-8'))
+                            
+                                print(f"Sensor {sensor_id} sent data to port {port}")
+                            
+                                # Simulate network delay
+                                time.sleep(random.uniform(0.1, 0.5))
+                            
+                            except queue.Empty:
+
+                                 # No data in queue, check if still running
+                                continue
+                            except Exception as e:
+                                print(f"Error sending data from sensor {sensor_id}: {e}")
+                                raise
             
-            # Track when anomalies are generated (not labeled in status)
-            if self.anomaly_active:
-                anomaly_generated += 1
-            
-            # Progress indicator
-            if (i + 1) % 1000 == 0:
-                print(f"   Generated {i + 1}/{self.num_records} records... (Anomalies generated: {anomaly_generated})")
+            except Exception as e: 
+                print(f"Connection error for sensor {sensor_id}: {e}")
+                time.sleep(5)  # Wait before reconnecting
+    
+    def start(self):
+        """Start the IoT simulator"""
+        self.running = True
         
-        # Create DataFrame
-        df = pd.DataFrame(records)
+        # Start data generation threads
+        gen_threads = []
+        for i in range(self.num_sensors):
+            thread = threading.Thread(target=self.generate_sensor_data, args=(i,))
+            thread.daemon = True
+            thread.start()
+            gen_threads.append(thread)
         
-        # Save to intermediate.csv
-        df.to_csv('intermediate.csv', index=False)
-        print(f"✅ Generated {len(df)} records saved to intermediate.csv")
+        # Start data sending threads
+        send_threads = []
+        for i in range(self.num_sensors):
+            # Assign ports in a round-robin fashion
+            port = self.ports[i % len(self.ports)]
+            thread = threading.Thread(target=self.send_data, args=(i, port))
+            thread.daemon = True
+            thread.start()
+            send_threads.append(thread)
         
-        # Display enhanced statistics
-        print("\n📊 Generated Dataset Statistics:")
-        print(f"Total records: {len(df)}")
-        print(f"Anomalies generated: {anomaly_generated}")
-        print(f"Anomaly generation rate: {(anomaly_generated/len(df)*100):.4f}%")
-        print(f"Status field: Empty (to be filled by your processing pipeline)")
-        print(f"Temperature range: {df['temperature'].min():.2f} to {df['temperature'].max():.2f}")
-        print(f"Humidity range: {df['humidity'].min():.2f} to {df['humidity'].max():.2f}")
-        print(f"Light range: {df['light'].min():.2f} to {df['light'].max():.2f}")
-        print(f"Voltage range: {df['voltage'].min():.5f} to {df['voltage'].max():.5f}")
-        print(f"Time span: {df['date'].min()} to {df['date'].max()}")
+        print(f"Started {self.num_sensors} sensors on ports: {self.ports[:self.num_sensors]}")
         
-        # Show sample records with potential anomalies (but status empty)
-        if anomaly_generated > 0:
-            print(f"\n📋 Sample records (status empty for your processing):")
-            print(df[['temperature', 'humidity', 'light', 'voltage', 'status']].head(10))
-        
-        return df
+        try:
+            # Keep main thread alive
+            while self.running:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            print("Shutting down...")
+            self.stop()
+    
+    def stop(self):
+        """Stop the IoT simulator"""
+        self.running = False
 
 def main():
-    """Main simulation function"""
+    parser = argparse.ArgumentParser(description='Enhanced IoT Data Simulator')
+    parser.add_argument('-n', '--num-sensors', type=int, default=1,
+                       help='Number of sensors to simulate')
+    parser.add_argument('-p', '--ports', type=int, nargs='+', 
+                       default=[5000, 5001, 5002, 5003, 5004],
+                       help='Ports to use for data transmission')
+    parser.add_argument('-b', '--buffer-size', type=int, default=1000,
+                       help='Buffer size for each sensor queue')
+    parser.add_argument('-c', '--cert-dir', type=str, default="certs",
+                       help='Directory to store certificates')
+    
+    args = parser.parse_args()
+    
     print("🚀 Enhanced IoT Sensor Data Simulator")
     print("="*50)
     print("Features:")
@@ -339,27 +489,19 @@ def main():
     print("- Temperature anomalies outside -5°C to 45°C")
     print("- Voltage anomalies below normal range")
     print("- Combined sensor failure scenarios")
+    print("- Multi-sensor support with different ports")
+    print("- SSL certificate authentication")
+    print("- Real-time data streaming with buffering")
     print("="*50)
     
-    # Get number of records to generate
-    try:
-        num_records = int(input("Enter number of records to generate (default 5000): ") or 5000)
-    except ValueError:
-        num_records = 5000
-        print("Using default: 5000 records")
+    simulator = EnhancedIoTSimulator(
+        num_sensors=args.num_sensors,
+        ports=args.ports,
+        buffer_size=args.buffer_size,
+        cert_dir=args.cert_dir
+    )
     
-    # Create simulator and generate data
-    simulator = EnhancedIoTSimulator(num_records)
-    dataset = simulator.generate_dataset()
-    
-    print("\n✅ Enhanced simulation completed successfully!")
-    print("📁 Data saved to: intermediate.csv")
-    print("🔄 Next step: Run preprocessing and model inference")
-    print("\n💡 Key enhancements:")
-    print("   - Directional trends with random durations")
-    print("   - Realistic anomaly patterns matching your dataset")
-    print("   - Temperature and voltage-based anomaly detection")
-    print("   - Variable trend intensity and oscillating patterns")
+    simulator.start()
 
 if __name__ == "__main__":
     main()

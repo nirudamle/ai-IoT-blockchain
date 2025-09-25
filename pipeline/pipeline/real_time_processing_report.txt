@@ -1,0 +1,28 @@
+
+Real-time IoT Processing Report (Per-Sensor)
+============================================
+Generated: 2025-09-08 16:23:45
+
+ORIGINAL DATA:
+- Total records received: 262
+
+RANDOM FOREST:
+- Detected anomalies: 0 (0.0%)
+- Detected normal: 262 (100.0%)
+
+BLOCKCHAIN STORAGE:
+- Total stored: 54
+- Anomaly stored: 0
+- Normal/Trend points stored: 54
+
+MONGODB:
+- Total writes: 54
+
+EFFICIENCY:
+- Data reduction: 79.4%
+
+WHAT-IF (No Processing):
+- Would have stored (blockchain): 262
+- Would have written (MongoDB):  262
+- Saved blockchain txs: 208
+- Saved MongoDB writes: 208
