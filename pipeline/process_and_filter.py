@@ -15,7 +15,8 @@ import ssl
 import threading
 import queue
 from datetime import datetime
-
+import requests
+import traceback
 import pandas as pd
 import numpy as np
 import joblib
@@ -206,6 +207,8 @@ class BlockchainWriter:
 # -------------------------------
 # Off-chain store (MongoDB, encrypted values)
 # -------------------------------
+# In OffchainStore class, modify the store method:
+
 class OffchainStore:
     def __init__(self, cfg_db: dict):
         self.client = MongoClient(cfg_db["uri"])
@@ -220,15 +223,29 @@ class OffchainStore:
         print(f"🗄️  MongoDB connected: {cfg_db['uri']} db={cfg_db['database']} col={cfg_db['collection']}")
 
     def store(self, data: dict | list[dict]):
-        if isinstance(data, list):
-            if data:
-                self.col.insert_many(data)
-                self.write_count += len(data)
-                print(f"💾 MongoDB: inserted {len(data)} docs (total={self.write_count})")
-        else:
-            self.col.insert_one(data)
-            self.write_count += 1
-            print(f"💾 MongoDB: inserted 1 doc (total={self.write_count})")
+        try:
+            # DEBUG: Add this logging
+            print(f"🔍 DEBUG: About to store document with keys: {list(data.keys()) if isinstance(data, dict) else 'list of docs'}")
+            print(f"🔍 DEBUG: Document contains 'enc' field: {'enc' in data if isinstance(data, dict) else 'N/A'}")
+            
+            if isinstance(data, list):
+                if data:
+                    result = self.col.insert_many(data)
+                    self.write_count += len(result.inserted_ids)
+                    print(f"💾 MongoDB: inserted {len(result.inserted_ids)} docs (total={self.write_count})")
+                    
+                    # DEBUG: Log the inserted IDs
+                    print(f"🔍 DEBUG: Inserted IDs: {result.inserted_ids}")
+            else:
+                result = self.col.insert_one(data)
+                self.write_count += 1
+                print(f"💾 MongoDB: inserted 1 doc (total={self.write_count})")
+                
+                # DEBUG: Log the inserted ID
+                print(f"🔍 DEBUG: Inserted ID: {result.inserted_id}")
+        except Exception as e:
+            print(f"❌ MongoDB store error: {e}")
+            raise
 
     def get_write_count(self) -> int:
         return self.write_count
@@ -582,83 +599,168 @@ class EnhancedIoTDataProcessor:
         return self.encryptor.encrypt_json(values, aad=aad)
 
     def _store_single(self, sensor_id: str, record: dict, status: str, source: str):
-        """Store a single record to blockchain and MongoDB"""
-        ts_iso = record.get("timestamp") or datetime.utcnow().isoformat()
-        storage_record = {
-            "timestamp": ts_iso,
-            "date": record.get("date", ""),
-            "time": record.get("time", ""),
-            "epoch": int(record.get("epoch", 0)),
-            "moteid": int(record.get("moteid", 1)),
-            "sensor_id": sensor_id,
-            "temperature": float(record.get("temperature", 0)),
-            "humidity": float(record.get("humidity", 0)),
-            "light": float(record.get("light", 0)),
-            "voltage": float(record.get("voltage", 0)),
-            "status": status,
-            "source": source,
-        }
+      
+        """Store a single record to blockchain and encrypted MongoDB only"""
+        try:
+            # ---- 1. Prepare record ----
+            ts_iso = record.get("timestamp") or datetime.utcnow().isoformat()
+            storage_record = {
+                "timestamp": ts_iso,
+                "date": record.get("date", ""),
+                "time": record.get("time", ""),
+                "epoch": int(record.get("epoch", 0)),
+                "moteid": int(record.get("moteid", 1)),
+                "sensor_id": sensor_id,
+                "temperature": float(record.get("temperature", 0)),
+                "humidity": float(record.get("humidity", 0)),
+                "light": float(record.get("light", 0)),
+                "voltage": float(record.get("voltage", 0)),
+                "status": status,
+                "source": source,
+            }
 
-        roothash_hex = self._prepare_roothash({
-            "timestamp": storage_record["timestamp"],
-            "epoch": storage_record["epoch"],
-            "sensor_id": storage_record["sensor_id"],
-            "moteid": storage_record["moteid"],
-            "temperature": storage_record["temperature"],
-            "humidity": storage_record["humidity"],
-            "light": storage_record["light"],
-            "voltage": storage_record["voltage"],
-            "status": storage_record["status"],
-            "source": storage_record["source"],
-        })
-
-        # Blockchain commit
-        tx = self.bc.commit_record_with_meta(
-            {
-                "timestamp_iso": storage_record["timestamp"],
+            # ---- 2. Prepare root hash ----
+            roothash_hex = self._prepare_roothash({
+                "timestamp": storage_record["timestamp"],
                 "epoch": storage_record["epoch"],
                 "sensor_id": storage_record["sensor_id"],
                 "moteid": storage_record["moteid"],
-                "roothash_hex": roothash_hex,
-            },
-            model_tag="RF-v1"
-        )
+                "temperature": storage_record["temperature"],
+                "humidity": storage_record["humidity"],
+                "light": storage_record["light"],
+                "voltage": storage_record["voltage"],
+                "status": storage_record["status"],
+                "source": storage_record["source"],
+            })
 
-        # MongoDB with encryption
-        enc = self._encrypt_sensor_values(storage_record)
-        mongo_doc = {
-            "roothash": roothash_hex,
-            "tx_hash": tx,
-            "sensor_id": storage_record["sensor_id"],
-            "moteid": storage_record["moteid"],
-            "epoch": storage_record["epoch"],
-            "timestamp": storage_record["timestamp"],
-            "status": status,
-            "source": source,
-            "rf_prediction": int(record.get("rf_prediction", 0)),
-            "fields_encrypted": ["temperature", "humidity", "light", "voltage"],
-            "enc": enc,
-        }
+            # ---- 3. Commit to blockchain ----
+            tx = self.bc.commit_record_with_meta(
+                {
+                    "timestamp_iso": storage_record["timestamp"],
+                    "epoch": storage_record["epoch"],
+                    "sensor_id": storage_record["sensor_id"],
+                    "moteid": storage_record["moteid"],
+                    "roothash_hex": roothash_hex,
+                },
+                model_tag="RF-v1"
+            )
 
-        sig = self._sign_record({
-            k: mongo_doc[k] for k in ["roothash", "sensor_id", "moteid", "epoch", "timestamp", "status", "source", "rf_prediction"]
-        })
-        if sig:
-            mongo_doc["signature"] = sig
+            # ---- 4. Store encrypted record in MongoDB ----
+            enc = self._encrypt_sensor_values(storage_record)
+            mongo_doc = {
+                "roothash": roothash_hex,
+                "tx_hash": tx,
+                "sensor_id": storage_record["sensor_id"],
+                "moteid": storage_record["moteid"],
+                "epoch": storage_record["epoch"],
+                "timestamp": storage_record["timestamp"],
+                "status": status,
+                "source": source,
+                "rf_prediction": int(record.get("rf_prediction", 0)),
+                "fields_encrypted": ["temperature", "humidity", "light", "voltage"],
+                "enc": enc,
+                "stored_at": datetime.utcnow().isoformat(),  # Add storage timestamp
+            }
 
-        self.db.store(mongo_doc)
+            sig = self._sign_record({
+                k: mongo_doc[k] for k in [
+                    "roothash", "sensor_id", "moteid", "epoch",
+                    "timestamp", "status", "source", "rf_prediction"
+                ]
+            })
+            if sig:
+                mongo_doc["signature"] = sig
 
-        st = self._get_state(sensor_id)
-        st.blockchain_data.append({
-            "roothash": roothash_hex,
-            "tx_hash": tx,
-            "epoch": storage_record["epoch"],
-            "sensor_id": sensor_id,
-            "moteid": storage_record["moteid"],
-            "status": status,
-            "timestamp": storage_record["timestamp"],
-        })
-        print(f"💾 [{sensor_id}] Stored {status} (roothash={roothash_hex})")
+            # Store ONLY in MongoDB (encrypted)
+            try:
+                self.db.store(mongo_doc)
+                print(f"✅ Encrypted MongoDB write confirmed for sensor {sensor_id}")
+            except Exception as mongo_error:
+                print(f"❌ MongoDB write failed: {mongo_error}")
+                return
+
+            # ---- 5. Push to Node backend for REAL-TIME FRONTEND UPDATES ONLY ----
+            try:
+                # Sensor data → Node (for real-time display ONLY - no storage)
+                sensor_payload = {
+                    "sensor_id": storage_record["sensor_id"],
+                    "epoch": storage_record["epoch"],
+                    "moteid": storage_record["moteid"],
+                    "temperature": storage_record["temperature"],
+                    "humidity": storage_record["humidity"],
+                    "light": storage_record["light"],
+                    "voltage": storage_record["voltage"],
+                    "status": status,
+                    "timestamp": storage_record["timestamp"],
+                    "rf_prediction": int(record.get("rf_prediction", 0)),
+                    "source": source,
+                    "roothash": roothash_hex,  # Include for frontend correlation
+                    "tx_hash": tx,  # Include for frontend correlation
+                }
+                
+                # Send to backend API (real-time only, no storage)
+                response = requests.post(
+                    "http://localhost:3001/api/sensor-data",
+                    json=sensor_payload,
+                    timeout=2
+                )
+                if response.status_code == 200:  # Changed from 201 to 200
+                    print(f"📱 Frontend real-time update sent for sensor {sensor_id}")
+                else:
+                    print(f"⚠️ Frontend update failed: {response.status_code} - {response.text}")
+
+                # Blockchain TX data is already included in sensor_payload above
+                # No need for separate blockchain-commit call since we're sending everything together
+                
+            except requests.exceptions.ConnectTimeout:
+                print(f"⚠️ Node backend unavailable for real-time updates (timeout)")
+            except requests.exceptions.ConnectionError:
+                print(f"⚠️ Node backend unavailable for real-time updates (connection error)")
+            except Exception as push_err:
+                print(f"⚠️ Failed to push to Node backend: {push_err}")
+
+            # ---- 6. Update in-memory blockchain state ----
+            st = self._get_state(sensor_id)
+            st.blockchain_data.append({
+                "roothash": roothash_hex,
+                "tx_hash": tx,
+                "epoch": storage_record["epoch"],
+                "sensor_id": sensor_id,
+                "moteid": storage_record["moteid"],
+                "status": status,
+                "timestamp": storage_record["timestamp"],
+            })
+
+            print(f"💾 [{sensor_id}] Stored {status} (roothash={roothash_hex}, tx={tx})")
+            print(f"🔒 Data encrypted and stored in MongoDB only")
+
+        except Exception as e:
+            print("❌ Error in _store_single:", e)
+            traceback.print_exc()
+
+    def debug_storage_counts(self):
+        """Debug method to check storage counts"""
+        print("\n🔍 DEBUG STORAGE COUNTS:")
+        total_bc = sum(len(st.blockchain_data) for st in self.sensors.values())
+        total_mongo = self.db.get_write_count()
+        
+        print(f"   - Blockchain writes (in-memory): {total_bc}")
+        print(f"   - MongoDB writes (counter): {total_mongo}")
+        
+        # Check actual MongoDB count of encrypted documents
+        try:
+            actual_mongo_count = self.db.col.count_documents({})
+            encrypted_count = self.db.col.count_documents({"enc": {"$exists": True}})
+            print(f"   - MongoDB total documents: {actual_mongo_count}")
+            print(f"   - MongoDB encrypted documents: {encrypted_count}")
+            
+            # Check per sensor
+            for sensor_id in self.sensors:
+                sensor_count = self.db.col.count_documents({"sensor_id": sensor_id, "enc": {"$exists": True}})
+                print(f"   - Sensor {sensor_id} encrypted records: {sensor_count}")
+                
+        except Exception as e:
+            print(f"   - MongoDB count error: {e}")
 
     # ---------- Real-time Runner ----------
     def run_realtime(self):
@@ -719,6 +821,7 @@ class EnhancedIoTDataProcessor:
             print(f"   - Records processed: {total_proc}")
             print(f"   - Blockchain writes: {total_bc}")
             print(f"   - MongoDB writes:    {total_mongo}")
+            self.debug_storage_counts()
             return True
 
     # ---------- Reporting ----------

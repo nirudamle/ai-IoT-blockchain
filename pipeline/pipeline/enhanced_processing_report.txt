@@ -1,7 +1,7 @@
 
 Enhanced Real-time IoT Processing Report
 ========================================
-Generated: 2025-10-02 13:31:37
+Generated: 2025-10-04 21:44:13
 
 🔥 IMPROVEMENTS APPLIED:
 - Dynamic LSTM training per normal segment
@@ -10,21 +10,21 @@ Generated: 2025-10-02 13:31:37
 - Consecutive anomaly filtering
 
 ORIGINAL DATA:
-- Total records received: 731
+- Total records received: 1,793
 
 RANDOM FOREST (ENHANCED):
-- Detected anomalies: 1 (0.1%)
-- Detected normal: 729 (99.9%)
+- Detected anomalies: 65 (3.6%)
+- Detected normal: 1,728 (96.4%)
 
 BLOCKCHAIN STORAGE:
-- Total stored: 29
-- First anomalies stored: 1
-- Trend points stored: 28
+- Total stored: 69
+- First anomalies stored: 3
+- Trend points stored: 66
 
 MONGODB:
-- Total writes: 29
+- Total writes: 69
 
 EFFICIENCY:
-- Data reduction: 96.0%
-- Saved blockchain txs: 702
-- Saved MongoDB writes: 702
+- Data reduction: 96.2%
+- Saved blockchain txs: 1,724
+- Saved MongoDB writes: 1,724
