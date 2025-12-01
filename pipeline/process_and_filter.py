@@ -503,7 +503,7 @@ class EnhancedIoTDataProcessor:
                 self._store_single(sensor_id, seg[-1], "normal", "trend_normal_endpoint_end")
             return
 
-        # IMPROVED: Use your working trend extraction logic
+        
         trend_features = ["temperature", "humidity", "light", "voltage"]
         arr = []
         for rec in state.normal_segment_data:
@@ -511,7 +511,7 @@ class EnhancedIoTDataProcessor:
         data = np.array(arr)
 
         try:
-            # Extract trend points using IMPROVED method
+            # Extract trend points 
             trend_indices = self.extract_trend_points(data, 0, len(data))
             
             # Store trend points

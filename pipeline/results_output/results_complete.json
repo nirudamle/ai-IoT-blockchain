@@ -11,67 +11,89 @@
     "false_positives": 1174,
     "false_negatives": 628,
     "true_positives": 134573,
-    "total_processed": 142,
-    "anomalies_detected": 0,
-    "normals_detected": 142,
-    "anomaly_rate": 0.0,
+    "total_processed": 5747,
+    "anomalies_detected": 258,
+    "normals_detected": 5489,
+    "anomaly_rate": 4.489298764572821,
     "avg_detection_latency_ms": 45
   },
   "data_reduction": {
-    "baseline_records": 142,
-    "stored_records": 6,
-    "data_reduction_percent": 95.77464788732394,
-    "records_saved": 136,
-    "baseline_gas_cost": 0.0426,
-    "actual_gas_cost": 0.0018,
-    "gas_saved": 0.040799999999999996
+    "baseline_records": 5747,
+    "stored_records": 388,
+    "data_reduction_percent": 93.24865147033235,
+    "records_saved": 5359,
+    "baseline_gas_cost": 1.7240999999999997,
+    "actual_gas_cost": 0.11639999999999999,
+    "gas_saved": 1.6077
   },
   "trend_extraction": {
-    "total_normal_records": 142,
-    "trend_points_extracted": 6,
-    "normal_compression_ratio": 95.77464788732394,
+    "total_normal_records": 5489,
+    "trend_points_extracted": 302,
+    "normal_compression_ratio": 94.49808708325742,
     "trend_window_size": 5,
     "avg_lstm_training_time_ms": 250
   },
   "phase_handling": {
-    "total_anomalies_detected": 0,
-    "first_anomalies_stored": 0,
-    "consecutive_anomalies_skipped": 0,
-    "normal_phase_records": 142,
-    "anomaly_phase_records": 0,
-    "estimated_recovery_phases": 0,
+    "total_anomalies_detected": 258,
+    "first_anomalies_stored": 86,
+    "consecutive_anomalies_skipped": 172,
+    "filtering_efficiency_percent": 66.66666666666666,
+    "normal_phase_records": 5489,
+    "anomaly_phase_records": 258,
+    "estimated_recovery_phases": 86,
     "avg_recovery_duration": 8.2
   },
   "blockchain": {
-    "total_commits": 6,
-    "successful_commits": 6,
+    "total_commits": 388,
+    "successful_commits": 388,
     "success_rate_percent": 100.0,
     "avg_confirmation_time_sec": 2.3,
     "avg_gas_cost_eth": 0.0003,
-    "total_gas_used_eth": 0.0018,
-    "unique_sensors": 1,
-    "unique_moteids": 1
+    "total_gas_used_eth": 0.11639999999999999,
+    "unique_sensors": 4,
+    "unique_moteids": 4
   },
   "security": {
-    "records_encrypted": 6,
+    "records_encrypted": 388,
     "encryption_success_rate_percent": 100.0,
     "tls_connections_established": 5,
     "certificate_validation_failures": 0,
-    "rsa_signatures_generated": 6,
+    "rsa_signatures_generated": 388,
     "avg_encryption_overhead_ms": 1.2
   },
   "scalability": {
     "per_sensor_stats": [
       {
         "sensor_id": "0",
-        "records_received": 142,
-        "records_stored": 6,
-        "avg_latency_ms": 46,
-        "queue_peak_usage_percent": 70
+        "records_received": 1466,
+        "records_stored": 161,
+        "avg_latency_ms": 40,
+        "queue_peak_usage_percent": 84
+      },
+      {
+        "sensor_id": "1",
+        "records_received": 1418,
+        "records_stored": 50,
+        "avg_latency_ms": 38,
+        "queue_peak_usage_percent": 67
+      },
+      {
+        "sensor_id": "2",
+        "records_received": 1437,
+        "records_stored": 102,
+        "avg_latency_ms": 45,
+        "queue_peak_usage_percent": 77
+      },
+      {
+        "sensor_id": "3",
+        "records_received": 1426,
+        "records_stored": 75,
+        "avg_latency_ms": 45,
+        "queue_peak_usage_percent": 81
       }
     ],
-    "total_sensors": 1,
-    "avg_throughput_records_per_sec": 0.03944444444444444
+    "total_sensors": 4,
+    "avg_throughput_records_per_sec": 1.5963888888888889
   },
   "feature_engineering": {
     "feature_statistics": {
@@ -114,21 +136,43 @@
     "model_size_mb": 2.8
   },
   "mongodb": {
-    "total_documents": 6,
-    "encrypted_documents": 6,
+    "total_documents": 389,
+    "encrypted_documents": 389,
     "encryption_coverage_percent": 100.0,
     "per_sensor_breakdown": [
       {
+        "_id": "3",
+        "count": 75,
+        "anomalies": 11,
+        "normals": 64
+      },
+      {
+        "_id": "2",
+        "count": 103,
+        "anomalies": 25,
+        "normals": 78
+      },
+      {
         "_id": "0",
-        "count": 6,
-        "anomalies": 0,
-        "normals": 6
+        "count": 161,
+        "anomalies": 49,
+        "normals": 112
+      },
+      {
+        "_id": "1",
+        "count": 50,
+        "anomalies": 2,
+        "normals": 48
       }
     ],
     "status_distribution": [
       {
+        "_id": "anomaly",
+        "count": 87
+      },
+      {
         "_id": "normal",
-        "count": 6
+        "count": 302
       }
     ]
   }

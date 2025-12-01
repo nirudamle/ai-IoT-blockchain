@@ -131,7 +131,7 @@ class HybridIoTSimulator:
 
     # YOUR CORE SIMULATOR LOGIC METHODS
     def decide_phase_transitions(self, sensor_id):
-        """YOUR LOGIC: Decide phase transitions"""
+        
         state = self.sensor_states[sensor_id]
         
         if not state['anomaly_phase_active'] and not state['recovery_phase_active']:
@@ -523,7 +523,7 @@ class HybridIoTSimulator:
         
         return record
 
-    # FRIEND'S SECURITY AND INFRASTRUCTURE METHODS (KEPT AS IS)
+    
     def generate_certificate(self, sensor_id):
         """FRIEND'S LOGIC: Generate certificate (KEEP AS IS)"""
         private_key = rsa.generate_private_key(
