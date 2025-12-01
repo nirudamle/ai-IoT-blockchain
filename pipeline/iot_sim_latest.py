@@ -111,7 +111,7 @@ class HybridIoTSimulator:
             stats_path = os.path.join('models', 'dataset_stats.joblib')
             if os.path.exists(stats_path):
                 self.stats = joblib.load(stats_path)
-                print("✅ Loaded dataset statistics")
+                print(" Loaded dataset statistics")
             else:
                 self.stats = {
                     'temperature': {'mean': 22.1, 'std': 3.3, 'min': -38.4, 'max': 385.6},
@@ -119,9 +119,9 @@ class HybridIoTSimulator:
                     'light': {'mean': 415.4, 'std': 544.3, 'min': 0.0, 'max': 1847.4},
                     'voltage': {'mean': 2.56, 'std': 0.11, 'min': 0.009, 'max': 3.16}
                 }
-                print("⚠️ Using enhanced default statistics")
+                print(" Using enhanced default statistics")
         except Exception as e:
-            print(f"❌ Error loading stats: {e}")
+            print(f" Error loading stats: {e}")
             self.stats = {
                 'temperature': {'mean': 22.1, 'std': 3.3, 'min': -38.4, 'max': 385.6},
                 'humidity': {'mean': 39.3, 'std': 6.2, 'min': -8983.13, 'max': 137.5},
@@ -192,7 +192,7 @@ class HybridIoTSimulator:
         elif state['anomaly_behavior_type'] in ['sudden_fall']:
             state['anomaly_trend_direction'] = -1
         
-        print(f"🚨 ANOMALY PHASE STARTED on sensor {sensor_id}: {state['anomaly_behavior_type']} for {state['anomaly_phase_duration']} records")
+        print(f"ANOMALY PHASE STARTED on sensor {sensor_id}: {state['anomaly_behavior_type']} for {state['anomaly_phase_duration']} records")
 
     def start_recovery_phase(self, sensor_id):
         """YOUR LOGIC: Start recovery phase"""
@@ -216,14 +216,14 @@ class HybridIoTSimulator:
         # Calculate recovery temperature target
         self.calculate_recovery_temperature(sensor_id, anomaly_duration_minutes)
         
-        print(f"🔄 RECOVERY PHASE STARTED on sensor {sensor_id}: {state['recovery_phase_duration']} records")
+        print(f" RECOVERY PHASE STARTED on sensor {sensor_id}: {state['recovery_phase_duration']} records")
 
     def end_recovery_phase(self, sensor_id):
         """YOUR LOGIC: End recovery phase"""
         state = self.sensor_states[sensor_id]
         state['recovery_phase_active'] = False
         state['anomaly_start_time'] = None
-        print(f"✅ RECOVERY PHASE COMPLETED on sensor {sensor_id}")
+        print(f" RECOVERY PHASE COMPLETED on sensor {sensor_id}")
 
     def calculate_recovery_temperature(self, sensor_id, anomaly_duration_minutes):
         """YOUR LOGIC: Calculate recovery temperature"""
@@ -612,7 +612,7 @@ class HybridIoTSimulator:
                     with context.wrap_socket(sock, server_hostname="localhost") as ssock:
                         ssock.connect(('localhost', port))
                         print(f"Sensor {sensor_id} connected to port {port}")
-                        print("🔐 TLS established. Cipher:", ssock.cipher())
+                        print(" TLS established. Cipher:", ssock.cipher())
                     
                         while self.running:
                             try:
@@ -653,10 +653,10 @@ class HybridIoTSimulator:
             thread.start()
             send_threads.append(thread)
         
-        print(f"🚀 HYBRID IoT Simulator Started")
-        print(f"📡 {self.num_sensors} sensors on ports: {self.ports[:self.num_sensors]}")
-        print("🔋 Features: YOUR Data Logic + FRIEND'S Security Pipeline")
-        print("🌡️  Realistic Berkeley patterns with 3-phase anomaly system")
+        print(f" HYBRID IoT Simulator Started")
+        print(f" {self.num_sensors} sensors on ports: {self.ports[:self.num_sensors]}")
+        print(" Features: YOUR Data Logic + FRIEND'S Security Pipeline")
+        print("  Realistic Berkeley patterns with 3-phase anomaly system")
         
         try:
             while self.running:
@@ -683,21 +683,21 @@ def main():
     
     args = parser.parse_args()
     
-    print("🚀 HYBRID IoT Sensor Data Simulator - BEST OF BOTH WORLDS")
+    print(" HYBRID IoT Sensor Data Simulator - BEST OF BOTH WORLDS")
     print("="*60)
     print("YOUR Contributions:")
-    print("- 🌡️  Realistic Berkeley Lab temperature patterns")
-    print("- 🔋 STRICT voltage threshold enforcement (2.33V)")
-    print("- 🔄 3-PHASE SYSTEM: Normal → Anomaly → Recovery")
-    print("- ⚡ Smart anomaly behaviors (rise, fall, oscillation, etc.)")
-    print("- 💧 Temperature-correlated humidity")
+    print("-   Realistic Berkeley Lab temperature patterns")
+    print("-  STRICT voltage threshold enforcement (2.33V)")
+    print("-  3-PHASE SYSTEM: Normal → Anomaly → Recovery")
+    print("-  Smart anomaly behaviors (rise, fall, oscillation, etc.)")
+    print("-  Temperature-correlated humidity")
     print("")
     print("FRIEND'S Contributions:")
-    print("- 🔐 SSL/TLS certificate authentication")
-    print("- 📡 Multi-sensor real-time streaming")
-    print("- 🛡️  Secure data transmission pipeline")
-    print("- ⚡ Queue-based buffering system")
-    print("- 🔄 Multi-threading architecture")
+    print("-  SSL/TLS certificate authentication")
+    print("-  Multi-sensor real-time streaming")
+    print("-   Secure data transmission pipeline")
+    print("-  Queue-based buffering system")
+    print("-  Multi-threading architecture")
     print("="*60)
     
     simulator = HybridIoTSimulator(

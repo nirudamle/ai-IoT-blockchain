@@ -26,7 +26,7 @@ class RandomForestTrainer:
         Load and preprocess IoT data WITHOUT removing anomaly data.
         Returns (X_scaled, y, scaler, df_sorted)
         """
-        print("📊 Loading and preprocessing data...")
+        print(" Loading and preprocessing data...")
         try:
             df = pd.read_csv(self.csv_file)
             print(f"Original dataset shape: {df.shape}")
@@ -76,12 +76,12 @@ class RandomForestTrainer:
             # Save the feature order so inference always matches
             with open(os.path.join(self.models_dir, 'feature_order.json'), 'w', encoding='utf-8') as f:
                 json.dump(self.feature_order, f, indent=2)
-            print(f"🧭 Saved feature order → models/feature_order.json")
+            print(f" Saved feature order → models/feature_order.json")
 
             return X_scaled, y, scaler, df
 
         except Exception as e:
-            print(f"❌ Data preprocessing error: {e}")
+            print(f" Data preprocessing error: {e}")
             return None, None, None, None
     
     def train_random_forest(self, X_scaled, y, is_test=False):
@@ -90,7 +90,7 @@ class RandomForestTrainer:
         Returns (rf_model, metrics_dict, training_time)
         """
         model_name = "rf_test.joblib" if is_test else "random_forest_model.joblib"
-        print("🌲 Training Random Forest on SCALED features (with anomaly data)...")
+        print(" Training Random Forest on SCALED features (with anomaly data)...")
         start_time = time.time()
 
         # Stratified split
@@ -124,15 +124,15 @@ class RandomForestTrainer:
         model_path = os.path.join(self.models_dir, model_name)
         joblib.dump(rf_model, model_path)
 
-        print(f"✅ Random Forest trained in {training_time:.2f}s - Accuracy: {acc:.4f}")
-        print(f"📦 Model saved as: {model_path}")
+        print(f" Random Forest trained in {training_time:.2f}s - Accuracy: {acc:.4f}")
+        print(f" Model saved as: {model_path}")
 
         # Verbose report (only for full training)
         if not is_test:
-            print("\n📊 Classification Report:")
+            print("\n Classification Report:")
             print(classification_report(y_test, y_pred, target_names=['Normal', 'Anomaly'], zero_division=0))
 
-            print("\n📊 Confusion Matrix:")
+            print("\n Confusion Matrix:")
             print(f"True Negatives: {cm[0,0]}, False Positives: {cm[0,1]}")
             print(f"False Negatives: {cm[1,0]}, True Positives: {cm[1,1]}")
 
@@ -151,10 +151,10 @@ class RandomForestTrainer:
     
     def test_small_dataset(self):
         """Smoke test on small sample (uses SCALED features)"""
-        print("🧪 Testing with small dataset (10,000 rows)...")
+        print(" Testing with small dataset (10,000 rows)...")
         X_scaled, y, scaler, df = self.load_and_preprocess_data(sample_size=10000)
         if X_scaled is None:
-            print("❌ Failed to load test data")
+            print(" Failed to load test data")
             return False
         try:
             rf_model, metrics, rf_time = self.train_random_forest(X_scaled, y, is_test=True)
@@ -162,19 +162,19 @@ class RandomForestTrainer:
             test_file = os.path.join(self.models_dir, 'rf_test.joblib')
             if os.path.exists(test_file):
                 os.remove(test_file)
-                print(f"🗑️ Removed test file: {test_file}")
-            print("✅ Small dataset test passed successfully!")
+                print(f" Removed test file: {test_file}")
+            print(" Small dataset test passed successfully!")
             return True
         except Exception as e:
-            print(f"❌ Small dataset test failed: {e}")
+            print(f" Small dataset test failed: {e}")
             return False
     
     def train_full_dataset(self):
         """Train Random Forest on full dataset (SCALED) and persist assets."""
-        print("🚀 Training Random Forest on full dataset...")
+        print(" Training Random Forest on full dataset...")
         X_scaled, y, scaler, df = self.load_and_preprocess_data()
         if X_scaled is None:
-            print("❌ Failed to load full data")
+            print(" Failed to load full data")
             return None
 
         results = {}
@@ -190,7 +190,7 @@ class RandomForestTrainer:
             # Save scaler (used by process_and_filter.py)
             scaler_path = os.path.join(self.models_dir, 'scaler.joblib')
             joblib.dump(scaler, scaler_path)
-            print(f"📦 Scaler saved as: {scaler_path}")
+            print(f" Scaler saved as: {scaler_path}")
 
             # Save dataset stats (with both classes)
             stats = {
@@ -225,7 +225,7 @@ class RandomForestTrainer:
             }
             stats_path = os.path.join(self.models_dir, 'dataset_stats.joblib')
             joblib.dump(stats, stats_path)
-            print(f"📊 Dataset stats saved as: {stats_path}")
+            print(f" Dataset stats saved as: {stats_path}")
 
             # Save metrics JSON for evaluators
             with open(os.path.join(self.models_dir, 'metrics.json'), 'w', encoding='utf-8') as f:
@@ -238,7 +238,7 @@ class RandomForestTrainer:
             return results
 
         except Exception as e:
-            print(f"❌ Full dataset training failed: {e}")
+            print(f" Full dataset training failed: {e}")
             return None
     
     def display_results(self, results):
@@ -246,15 +246,15 @@ class RandomForestTrainer:
         if not results:
             return
         print("\n" + "="*60)
-        print("📊 RANDOM FOREST TRAINING RESULTS (WITH ANOMALY DATA, SCALED)")
+        print(" RANDOM FOREST TRAINING RESULTS (WITH ANOMALY DATA, SCALED)")
         print("="*60)
         for model_name, result in results.items():
             if result.get('model') is not None:
                 print(f"\n🔹 {model_name.upper()}:")
                 print(f"   Accuracy: {result['accuracy']:.4f}")
                 print(f"   Training Time: {result['training_time']:.2f}s")
-        print("\n✅ Random Forest model trained and saved successfully!")
-        print("📁 Files saved:")
+        print("\n Random Forest model trained and saved successfully!")
+        print(" Files saved:")
         print("   - models/random_forest_model.joblib")
         print("   - models/scaler.joblib")
         print("   - models/feature_order.json")
@@ -262,13 +262,13 @@ class RandomForestTrainer:
         print("   - models/metrics.json")
 
 def main():
-    print("🚀 Random Forest IoT Anomaly Detection Training (WITH ANOMALY DATA, SCALED)")
+    print(" Random Forest IoT Anomaly Detection Training (WITH ANOMALY DATA, SCALED)")
     print("="*70)
     trainer = RandomForestTrainer()
 
     # Step 1: Smoke test
     if not trainer.test_small_dataset():
-        print("❌ Small dataset test failed. Aborting full training.")
+        print(" Small dataset test failed. Aborting full training.")
         return
 
     print("\n" + "="*70)
@@ -277,7 +277,7 @@ def main():
     if results:
         trainer.display_results(results)
     else:
-        print("❌ Full dataset training failed")
+        print(" Full dataset training failed")
 
 if __name__ == "__main__":
     main()

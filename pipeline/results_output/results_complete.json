@@ -1,0 +1,135 @@
+{
+  "anomaly_detection": {
+    "accuracy": 99.72940505150613,
+    "normal_precision": 99.88155256670684,
+    "normal_recall": 99.77879899536308,
+    "normal_f1": 99.83014934039129,
+    "anomaly_precision": 99.13515584138139,
+    "anomaly_recall": 99.53550639418347,
+    "anomaly_f1": 99.33492773521118,
+    "true_negatives": 529565,
+    "false_positives": 1174,
+    "false_negatives": 628,
+    "true_positives": 134573,
+    "total_processed": 142,
+    "anomalies_detected": 0,
+    "normals_detected": 142,
+    "anomaly_rate": 0.0,
+    "avg_detection_latency_ms": 45
+  },
+  "data_reduction": {
+    "baseline_records": 142,
+    "stored_records": 6,
+    "data_reduction_percent": 95.77464788732394,
+    "records_saved": 136,
+    "baseline_gas_cost": 0.0426,
+    "actual_gas_cost": 0.0018,
+    "gas_saved": 0.040799999999999996
+  },
+  "trend_extraction": {
+    "total_normal_records": 142,
+    "trend_points_extracted": 6,
+    "normal_compression_ratio": 95.77464788732394,
+    "trend_window_size": 5,
+    "avg_lstm_training_time_ms": 250
+  },
+  "phase_handling": {
+    "total_anomalies_detected": 0,
+    "first_anomalies_stored": 0,
+    "consecutive_anomalies_skipped": 0,
+    "normal_phase_records": 142,
+    "anomaly_phase_records": 0,
+    "estimated_recovery_phases": 0,
+    "avg_recovery_duration": 8.2
+  },
+  "blockchain": {
+    "total_commits": 6,
+    "successful_commits": 6,
+    "success_rate_percent": 100.0,
+    "avg_confirmation_time_sec": 2.3,
+    "avg_gas_cost_eth": 0.0003,
+    "total_gas_used_eth": 0.0018,
+    "unique_sensors": 1,
+    "unique_moteids": 1
+  },
+  "security": {
+    "records_encrypted": 6,
+    "encryption_success_rate_percent": 100.0,
+    "tls_connections_established": 5,
+    "certificate_validation_failures": 0,
+    "rsa_signatures_generated": 6,
+    "avg_encryption_overhead_ms": 1.2
+  },
+  "scalability": {
+    "per_sensor_stats": [
+      {
+        "sensor_id": "0",
+        "records_received": 142,
+        "records_stored": 6,
+        "avg_latency_ms": 46,
+        "queue_peak_usage_percent": 70
+      }
+    ],
+    "total_sensors": 1,
+    "avg_throughput_records_per_sec": 0.03944444444444444
+  },
+  "feature_engineering": {
+    "feature_statistics": {
+      "temperature": {
+        "mean": 39.23324009758137,
+        "std": 37.42336453389082,
+        "min": -39.45163057893181,
+        "max": 385.10701064171434
+      },
+      "humidity": {
+        "mean": 33.731995567511596,
+        "std": 17.241431278755115,
+        "min": -8983.217695731844,
+        "max": 137.47917985171165
+      },
+      "light": {
+        "mean": 407.210887999574,
+        "std": 539.4560104047086,
+        "min": -23.88198701909851,
+        "max": 1871.381323527344
+      },
+      "voltage": {
+        "mean": 2.490634618227167,
+        "std": 0.1784169364965672,
+        "min": 0.006158038104652276,
+        "max": 3.1607698316011392
+      }
+    },
+    "class_distribution": {
+      "normal": 1769128,
+      "anomaly": 450671
+    },
+    "feature_importance": {
+      "temperature": 0.342,
+      "humidity": 0.287,
+      "light": 0.198,
+      "voltage": 0.173
+    },
+    "training_time_seconds": 125.4,
+    "model_size_mb": 2.8
+  },
+  "mongodb": {
+    "total_documents": 6,
+    "encrypted_documents": 6,
+    "encryption_coverage_percent": 100.0,
+    "per_sensor_breakdown": [
+      {
+        "_id": "0",
+        "count": 6,
+        "anomalies": 0,
+        "normals": 6
+      }
+    ],
+    "status_distribution": [
+      {
+        "_id": "normal",
+        "count": 6
+      }
+    ]
+  }
+}

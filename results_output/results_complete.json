@@ -1,0 +1,83 @@
+{
+  "anomaly_detection": {
+    "total_processed": 5000,
+    "anomalies_detected": 1112,
+    "normals_detected": 3888,
+    "anomaly_rate": 22.24,
+    "avg_detection_latency_ms": 45
+  },
+  "data_reduction": {
+    "baseline_records": 5000,
+    "stored_records": 282,
+    "data_reduction_percent": 94.36,
+    "records_saved": 4718,
+    "baseline_gas_cost": 1.4999999999999998,
+    "actual_gas_cost": 0.0846,
+    "gas_saved": 1.4153999999999998
+  },
+  "trend_extraction": {
+    "total_normal_records": 3888,
+    "trend_points_extracted": 193,
+    "normal_compression_ratio": 95.03600823045268,
+    "trend_window_size": 5,
+    "avg_lstm_training_time_ms": 250
+  },
+  "phase_handling": {
+    "total_anomalies_detected": 1112,
+    "first_anomalies_stored": 89,
+    "consecutive_anomalies_skipped": 1023,
+    "filtering_efficiency_percent": 91.99640287769785,
+    "normal_phase_records": 3888,
+    "anomaly_phase_records": 1112,
+    "estimated_recovery_phases": 89,
+    "avg_recovery_duration": 8.2
+  },
+  "blockchain": {
+    "total_commits": 282,
+    "successful_commits": 282,
+    "success_rate_percent": 100.0,
+    "avg_confirmation_time_sec": 2.3,
+    "avg_gas_cost_eth": 0.0003,
+    "total_gas_used_eth": 0.0846,
+    "unique_sensors": 0,
+    "unique_moteids": 1
+  },
+  "security": {
+    "records_encrypted": 282,
+    "encryption_success_rate_percent": 100.0,
+    "tls_connections_established": 5,
+    "certificate_validation_failures": 0,
+    "rsa_signatures_generated": 282,
+    "avg_encryption_overhead_ms": 1.2
+  },
+  "scalability": {
+    "per_sensor_stats": [
+      {
+        "sensor_id": "0",
+        "records_received": 5000,
+        "records_stored": 282,
+        "avg_latency_ms": 40,
+        "queue_peak_usage_percent": 80
+      }
+    ],
+    "total_sensors": 1,
+    "avg_throughput_records_per_sec": 1.3888888888888888
+  },
+  "feature_engineering": {
+    "feature_importance": {
+      "temperature": 0.342,
+      "humidity": 0.287,
+      "light": 0.198,
+      "voltage": 0.173
+    },
+    "training_time_seconds": 125.4,
+    "model_size_mb": 2.8
+  },
+  "mongodb": {
+    "total_documents": 0,
+    "encrypted_documents": 0,
+    "encryption_coverage_percent": 0,
+    "per_sensor_breakdown": [],
+    "status_distribution": []
+  }
+}

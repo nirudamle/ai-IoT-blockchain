@@ -30,7 +30,7 @@ try:
     from tensorflow.keras.models import Sequential
     from tensorflow.keras.layers import LSTM, Dense
 except ImportError as e:
-    print(f"❌ TensorFlow import error: {e}")
+    print(f" TensorFlow import error: {e}")
     raise
 
 # Crypto / Blockchain / DB
@@ -70,11 +70,11 @@ class Signer:
                         password=None,
                         backend=default_backend()
                     )
-                print("🔐 Signer: private key loaded")
+                print(" Signer: private key loaded")
             except Exception as e:
-                print(f"⚠️ Signer: failed to load private key: {e}")
+                print(f" Signer: failed to load private key: {e}")
         else:
-            print("ℹ️ Signer: no private key configured, signatures will be omitted")
+            print(" Signer: no private key configured, signatures will be omitted")
 
     def sign(self, payload: bytes) -> str | None:
         if not self.private_key:
@@ -126,7 +126,7 @@ class BlockchainWriter:
 
         abi_path = cfg_blockchain.get("abi_file", "blockchain/artifacts/contracts/BatchCommit.sol/BatchCommit.json")
         if not os.path.exists(abi_path):
-            print(f"⚠️ ABI file not found at {abi_path}. Using minimal ABI.")
+            print(f" ABI file not found at {abi_path}. Using minimal ABI.")
             self.abi = [
                 {
                     "inputs": [
@@ -149,11 +149,11 @@ class BlockchainWriter:
 
         self.w3 = Web3(Web3.HTTPProvider(self.rpc_url))
         if not self.w3.is_connected():
-            raise RuntimeError("❌ Could not connect to blockchain RPC at " + self.rpc_url)
+            raise RuntimeError(" Could not connect to blockchain RPC at " + self.rpc_url)
 
         self.contract = self.w3.eth.contract(address=self.contract_address, abi=self.abi)
-        print(f"⛓️  Connected to blockchain @ {self.rpc_url}")
-        print(f"📄 Contract: {self.contract_address}")
+        print(f"  Connected to blockchain @ {self.rpc_url}")
+        print(f" Contract: {self.contract_address}")
 
     @staticmethod
     def _sha256_canonical(records: list[dict]) -> bytes:
@@ -195,7 +195,7 @@ class BlockchainWriter:
         signed = self.w3.eth.account.sign_transaction(txn, private_key=self.private_key)
         tx_hash = self.w3.eth.send_raw_transaction(signed.raw_transaction)
         receipt = self.w3.eth.wait_for_transaction_receipt(tx_hash)
-        print(f"✅ Blockchain commit confirmed. tx={tx_hash.hex()} | block={receipt.blockNumber}")
+        print(f" Blockchain commit confirmed. tx={tx_hash.hex()} | block={receipt.blockNumber}")
         return tx_hash.hex()
 
     @staticmethod
@@ -220,31 +220,31 @@ class OffchainStore:
             self.col.create_index([("sensor_id", 1), ("epoch", 1)])
         except Exception:
             pass
-        print(f"🗄️  MongoDB connected: {cfg_db['uri']} db={cfg_db['database']} col={cfg_db['collection']}")
+        print(f"  MongoDB connected: {cfg_db['uri']} db={cfg_db['database']} col={cfg_db['collection']}")
 
     def store(self, data: dict | list[dict]):
         try:
             # DEBUG: Add this logging
-            print(f"🔍 DEBUG: About to store document with keys: {list(data.keys()) if isinstance(data, dict) else 'list of docs'}")
-            print(f"🔍 DEBUG: Document contains 'enc' field: {'enc' in data if isinstance(data, dict) else 'N/A'}")
+            print(f" DEBUG: About to store document with keys: {list(data.keys()) if isinstance(data, dict) else 'list of docs'}")
+            print(f" DEBUG: Document contains 'enc' field: {'enc' in data if isinstance(data, dict) else 'N/A'}")
             
             if isinstance(data, list):
                 if data:
                     result = self.col.insert_many(data)
                     self.write_count += len(result.inserted_ids)
-                    print(f"💾 MongoDB: inserted {len(result.inserted_ids)} docs (total={self.write_count})")
+                    print(f" MongoDB: inserted {len(result.inserted_ids)} docs (total={self.write_count})")
                     
                     # DEBUG: Log the inserted IDs
-                    print(f"🔍 DEBUG: Inserted IDs: {result.inserted_ids}")
+                    print(f" DEBUG: Inserted IDs: {result.inserted_ids}")
             else:
                 result = self.col.insert_one(data)
                 self.write_count += 1
-                print(f"💾 MongoDB: inserted 1 doc (total={self.write_count})")
+                print(f" MongoDB: inserted 1 doc (total={self.write_count})")
                 
                 # DEBUG: Log the inserted ID
-                print(f"🔍 DEBUG: Inserted ID: {result.inserted_id}")
+                print(f" DEBUG: Inserted ID: {result.inserted_id}")
         except Exception as e:
-            print(f"❌ MongoDB store error: {e}")
+            print(f" MongoDB store error: {e}")
             raise
 
     def get_write_count(self) -> int:
@@ -267,27 +267,27 @@ class RealTimeDataReceiver:
         context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
         if self.cert_file and self.key_file:
             context.load_cert_chain(certfile=self.cert_file, keyfile=self.key_file)
-            print("🔐 Loading cert:", self.cert_file, "key:", self.key_file)
+            print(" Loading cert:", self.cert_file, "key:", self.key_file)
 
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             sock.bind(('localhost', port))
             sock.listen(5)
-            print(f"👂 Listening for IoT data on port {port}")
+            print(f" Listening for IoT data on port {port}")
             while self.running:
                 try:
                     client_socket, addr = sock.accept()
                     try:
                         ssock = context.wrap_socket(client_socket, server_side=True)
-                        print(f"🔗 TLS connection from {addr} on port {port}")
+                        print(f" TLS connection from {addr} on port {port}")
                         thread = threading.Thread(target=self.handle_client, args=(ssock, addr, port))
                         thread.daemon = True
                         thread.start()
                     except Exception as e:
-                        print(f"❌ TLS handshake failed with {addr}: {e}")
+                        print(f" TLS handshake failed with {addr}: {e}")
                         client_socket.close()
                 except Exception as e:
-                    print(f"❌ Error on port {port}: {e}")
+                    print(f" Error on port {port}: {e}")
 
     def handle_client(self, client_socket, addr, port):
         try:
@@ -308,9 +308,9 @@ class RealTimeDataReceiver:
                         else:
                             print(f"⚠️ Data queue full, dropping data from {addr}")
                     except json.JSONDecodeError as e:
-                        print(f"❌ Invalid JSON from {addr}: {e}")
+                        print(f" Invalid JSON from {addr}: {e}")
         except Exception as e:
-            print(f"❌ Error handling client {addr}: {e}")
+            print(f" Error handling client {addr}: {e}")
         finally:
             client_socket.close()
             print(f"🔌 Connection from {addr} on port {port} closed")
@@ -321,7 +321,7 @@ class RealTimeDataReceiver:
             t = threading.Thread(target=self.start_server, args=(port,))
             t.daemon = True
             t.start()
-        print(f"🚀 Started data receivers on ports: {self.ports}")
+        print(f" Started data receivers on ports: {self.ports}")
         try:
             while self.running:
                 time.sleep(1)
@@ -392,14 +392,14 @@ class EnhancedIoTDataProcessor:
 
     # ---------- Models ----------
     def load_models(self):
-        print("📦 Loading trained models...")
+        print(" Loading trained models...")
         try:
             self.rf_model = joblib.load(self.model_path)
             self.scaler = joblib.load(self.scaler_path)
             self.models_loaded = True
-            print("✅ Random Forest model & scaler loaded")
+            print(" Random Forest model & scaler loaded")
         except Exception as e:
-            print(f"❌ Error loading models: {e}")
+            print(f" Error loading models: {e}")
             self.models_loaded = False
 
     def build_trend_lstm(self):
@@ -431,7 +431,7 @@ class EnhancedIoTDataProcessor:
     def process_single_record(self, record):
         """Process a single incoming record with IMPROVED RF logic"""
         if not self.models_loaded:
-            print("❌ Models not loaded, skipping processing")
+            print(" Models not loaded, skipping processing")
             return
 
         record = self._ensure_min_fields(record)
@@ -469,11 +469,11 @@ class EnhancedIoTDataProcessor:
             # Store ONLY the first anomaly in sequence
             if not state.in_anomaly_sequence:
                 self._store_single(sensor_id, record, "anomaly", "RF_first_anomaly")
-                print(f"🚨 [{sensor_id}] First anomaly @ {record.get('timestamp')} → committed")
+                print(f" [{sensor_id}] First anomaly @ {record.get('timestamp')} → committed")
                 state.in_anomaly_sequence = True
             else:
                 # Skip consecutive anomalies
-                print(f"⏭️  [{sensor_id}] Consecutive anomaly skipped @ {record.get('timestamp')}")
+                print(f" [{sensor_id}] Consecutive anomaly skipped @ {record.get('timestamp')}")
 
         else:
             # Normal data
@@ -481,7 +481,7 @@ class EnhancedIoTDataProcessor:
                 # End of anomaly sequence, start new normal segment
                 state.in_anomaly_sequence = False
                 state.normal_segment_start = len(state.processed_data) - 1
-                print(f"✅ [{sensor_id}] Normal resumed @ {record.get('timestamp')} → start trend window")
+                print(f" [{sensor_id}] Normal resumed @ {record.get('timestamp')} → start trend window")
 
             if state.normal_segment_start is None:
                 state.normal_segment_start = len(state.processed_data) - 1
@@ -521,7 +521,7 @@ class EnhancedIoTDataProcessor:
                     self._store_single(sensor_id, rec, "normal", "trend_normal")
                     
         except Exception as e:
-            print(f"⚠️ [{sensor_id}] Trend extraction failed: {e}")
+            print(f" [{sensor_id}] Trend extraction failed: {e}")
             # Fallback: store all as normal
             for rec in state.normal_segment_data:
                 self._store_single(sensor_id, rec, "normal", "trend_normal_fallback")
@@ -576,7 +576,7 @@ class EnhancedIoTDataProcessor:
             return sorted(set(trend_indices))
             
         except Exception as e:
-            print(f"⚠️ Trend extraction failed: {e}")
+            print(f"Trend extraction failed: {e}")
             return [start_idx, end_idx - 1]
 
     # ---------- Storage helpers ----------
@@ -674,9 +674,9 @@ class EnhancedIoTDataProcessor:
             # Store ONLY in MongoDB (encrypted)
             try:
                 self.db.store(mongo_doc)
-                print(f"✅ Encrypted MongoDB write confirmed for sensor {sensor_id}")
+                print(f" Encrypted MongoDB write confirmed for sensor {sensor_id}")
             except Exception as mongo_error:
-                print(f"❌ MongoDB write failed: {mongo_error}")
+                print(f" MongoDB write failed: {mongo_error}")
                 return
 
             # ---- 5. Push to Node backend for REAL-TIME FRONTEND UPDATES ONLY ----
@@ -707,17 +707,17 @@ class EnhancedIoTDataProcessor:
                 if response.status_code == 200:  # Changed from 201 to 200
                     print(f"📱 Frontend real-time update sent for sensor {sensor_id}")
                 else:
-                    print(f"⚠️ Frontend update failed: {response.status_code} - {response.text}")
+                    print(f" Frontend update failed: {response.status_code} - {response.text}")
 
                 # Blockchain TX data is already included in sensor_payload above
                 # No need for separate blockchain-commit call since we're sending everything together
                 
             except requests.exceptions.ConnectTimeout:
-                print(f"⚠️ Node backend unavailable for real-time updates (timeout)")
+                print(f" Node backend unavailable for real-time updates (timeout)")
             except requests.exceptions.ConnectionError:
-                print(f"⚠️ Node backend unavailable for real-time updates (connection error)")
+                print(f" Node backend unavailable for real-time updates (connection error)")
             except Exception as push_err:
-                print(f"⚠️ Failed to push to Node backend: {push_err}")
+                print(f" Failed to push to Node backend: {push_err}")
 
             # ---- 6. Update in-memory blockchain state ----
             st = self._get_state(sensor_id)
@@ -731,16 +731,16 @@ class EnhancedIoTDataProcessor:
                 "timestamp": storage_record["timestamp"],
             })
 
-            print(f"💾 [{sensor_id}] Stored {status} (roothash={roothash_hex}, tx={tx})")
-            print(f"🔒 Data encrypted and stored in MongoDB only")
+            print(f" [{sensor_id}] Stored {status} (roothash={roothash_hex}, tx={tx})")
+            print(f" Data encrypted and stored in MongoDB only")
 
         except Exception as e:
-            print("❌ Error in _store_single:", e)
+            print(" Error in _store_single:", e)
             traceback.print_exc()
 
     def debug_storage_counts(self):
         """Debug method to check storage counts"""
-        print("\n🔍 DEBUG STORAGE COUNTS:")
+        print("\n DEBUG STORAGE COUNTS:")
         total_bc = sum(len(st.blockchain_data) for st in self.sensors.values())
         total_mongo = self.db.get_write_count()
         
@@ -765,18 +765,18 @@ class EnhancedIoTDataProcessor:
     # ---------- Real-time Runner ----------
     def run_realtime(self):
         if not self.models_loaded:
-            print("❌ Cannot proceed: models not loaded")
+            print(" Cannot proceed: models not loaded")
             return False
 
         print("\n" + "="*70)
-        print("🚀 ENHANCED REAL-TIME PIPELINE (IMPROVED RF & LSTM LOGIC)")
+        print(" ENHANCED REAL-TIME PIPELINE (IMPROVED RF & LSTM LOGIC)")
         print("="*70)
 
         receiver_thread = threading.Thread(target=self.receiver.start)
         receiver_thread.daemon = True
         receiver_thread.start()
 
-        print("🔄 Starting real-time processing loop... (Ctrl+C to stop)")
+        print(" Starting real-time processing loop... (Ctrl+C to stop)")
 
         try:
             while True:
@@ -797,13 +797,13 @@ class EnhancedIoTDataProcessor:
                 time.sleep(0.05)
 
         except KeyboardInterrupt:
-            print("\n🛑 Stopping real-time processing...")
+            print("\n Stopping real-time processing...")
 
             # Flush remaining segments
             for sid, st in self.sensors.items():
                 if st.normal_segment_data:
                     self._process_normal_segment(sid)
-                    print(f"📦 Flushed trailing normal segment for sensor {sid}")
+                    print(f" Flushed trailing normal segment for sensor {sid}")
                     st.normal_segment_start = None
                     st.normal_segment_data = []
 
@@ -816,7 +816,7 @@ class EnhancedIoTDataProcessor:
             total_proc = sum(len(st.processed_data) for st in self.sensors.values())
             total_mongo = self.db.get_write_count()
 
-            print("\n✅ Real-time pipeline completed.")
+            print("\n Real-time pipeline completed.")
             print(f"   - Records received: {len(self.received_data)}")
             print(f"   - Records processed: {total_proc}")
             print(f"   - Blockchain writes: {total_bc}")
@@ -830,7 +830,7 @@ class EnhancedIoTDataProcessor:
             if self.received_data:
                 os.makedirs("pipeline", exist_ok=True)
                 pd.DataFrame(self.received_data).to_csv("pipeline/intermediate_received.csv", index=False)
-                print(f"📝 Saved pipeline/intermediate_received.csv ({len(self.received_data)} rows)")
+                print(f" Saved pipeline/intermediate_received.csv ({len(self.received_data)} rows)")
 
             all_proc = []
             all_bc = []
@@ -840,13 +840,13 @@ class EnhancedIoTDataProcessor:
 
             if all_proc:
                 pd.DataFrame(all_proc).to_csv("pipeline/intermediate_processed.csv", index=False)
-                print(f"📝 Saved pipeline/intermediate_processed.csv ({len(all_proc)} rows)")
+                print(f" Saved pipeline/intermediate_processed.csv ({len(all_proc)} rows)")
 
             if all_bc:
                 pd.DataFrame(all_bc).to_csv("pipeline/blockchain.csv", index=False)
-                print(f"⛓️  Saved pipeline/blockchain.csv ({len(all_bc)} rows)")
+                print(f"  Saved pipeline/blockchain.csv ({len(all_bc)} rows)")
         except Exception as e:
-            print(f"❌ Save error: {e}")
+            print(f" Save error: {e}")
 
     def generate_enhanced_report(self):
         """Generate comprehensive report with IMPROVED logic metrics"""
@@ -858,7 +858,7 @@ class EnhancedIoTDataProcessor:
         try:
             original_total = len(self.received_data)
             if original_total == 0:
-                print("⚠️ No data received, skipping report")
+                print(" No data received, skipping report")
                 return
 
             all_proc = []
@@ -891,11 +891,11 @@ class EnhancedIoTDataProcessor:
                 lines = [
                     f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
                     "",
-                    "🔥 IMPROVEMENTS:",
-                    "  ✅ Dynamic LSTM training per normal segment",
-                    "  ✅ Peak-based trend point extraction",
-                    "  ✅ Optimized feature scaling",
-                    "  ✅ Consecutive anomaly filtering",
+                    " IMPROVEMENTS:",
+                    "   Dynamic LSTM training per normal segment",
+                    "   Peak-based trend point extraction",
+                    "   Optimized feature scaling",
+                    "   Consecutive anomaly filtering",
                     "",
                     f"ORIGINAL DATA:",
                     f"  - Total records received: {original_total:,}",
@@ -1000,7 +1000,7 @@ Enhanced Real-time IoT Processing Report
 ========================================
 Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
 
-🔥 IMPROVEMENTS APPLIED:
+ IMPROVEMENTS APPLIED:
 - Dynamic LSTM training per normal segment
 - Peak-based trend point extraction
 - Optimized window size (5 for better performance)
@@ -1029,11 +1029,11 @@ EFFICIENCY:
             with open("pipeline/enhanced_processing_report.txt", "w", encoding="utf-8") as f:
                 f.write(report_txt)
 
-            print(f"📄 Saved PDF report: {report_path}")
-            print(f"📄 Saved text report: pipeline/enhanced_processing_report.txt")
+            print(f" Saved PDF report: {report_path}")
+            print(f" Saved text report: pipeline/enhanced_processing_report.txt")
 
         except Exception as e:
-            print(f"⚠️ Report generation failed: {e}")
+            print(f" Report generation failed: {e}")
 
 
 # -------------------------------
@@ -1047,7 +1047,7 @@ if __name__ == "__main__":
     if mode == "1":
         ok = processor.run_realtime()
     else:
-        print("⚠️ CSV batch processing not implemented in this version")
+        print(" CSV batch processing not implemented in this version")
         ok = False
 
     if not ok:

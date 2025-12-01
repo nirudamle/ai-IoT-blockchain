@@ -7,7 +7,7 @@ blockchain:
 
 offchain_db:
   uri: "mongodb://localhost:27017"
-  database: "new_data"
+  database: "krishna"
   collection: "incomingdata"  # pick one collection for offchain store
 
 receiver_ports: [5000, 5001, 5002, 5003, 5004]
